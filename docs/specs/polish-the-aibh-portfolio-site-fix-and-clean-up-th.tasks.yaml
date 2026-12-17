@@ -1,0 +1,233 @@
+tasks:
+- id: T1
+  kind: scaffold
+  title: Add Vitest and React Testing Library test setup
+  priority: 9
+  acceptance:
+  - '`npm test` runs Vitest and passes'
+  - '`npm run build` still passes'
+  - jsdom and jest-dom matchers are available to tests
+  blocked_by: []
+  description: Add vitest, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event
+    and jsdom as devDependencies. Configure Vitest in the Vite config (jsdom environment,
+    setup file that loads jest-dom matchers). Add the `npm test` script, which runs
+    `vitest run`. Add one small smoke test so the runner passes on its own. Touch
+    only the test config, package.json and the lockfile.
+  owned_paths:
+  - package.json
+  - package-lock.json
+  - vite.config.*
+  - vitest.setup.*
+  - src/test/**
+- id: T2
+  kind: feature
+  title: Rename /industires route to /industries with redirect, plus route tests
+  priority: 8
+  acceptance:
+  - The `/industries` route renders the Industries page
+  - '`/industires` redirects to `/industries`'
+  - The navbar link href is `/industries`
+  - The route tests pass under `npm test`
+  - '`npm run build` passes'
+  blocked_by:
+  - T1
+  description: 'In src/App.jsx (about line 35) and the navbar link in src/constants/index.jsx
+    (about line 11), rename `/industires` to `/industries`. Add a route at the old
+    `/industires` path that redirects to `/industries` (use react-router `Navigate
+    replace`). Add tests: `/industries` renders the Industries page, `/industires`
+    redirects to `/industries`, and the navbar Industries link has href `/industries`.
+    Keep the router and component structure testable, for example by using MemoryRouter
+    around the routes. If App wraps its own BrowserRouter, move the routes into a
+    component that can be rendered under a test router, or export the routes. Keep
+    the changes in App.jsx minimal, because T8 edits the same file later.'
+  owned_paths:
+  - src/App.jsx
+  - src/main.jsx
+  - src/constants/index.jsx
+  - src/components/Navbar.jsx
+  - src/__tests__/routes.test.*
+- id: T3
+  kind: feature
+  title: Fix contact form, add validation, env-var config and tests
+  priority: 9
+  acceptance:
+  - All six contact form test scenarios pass with emailjs mocked
+  - Submit no longer always shows 'Please fill in all fields'
+  - No alert() is used, and errors are inline per field
+  - Credentials come from the VITE_ env vars, with none hardcoded in the source
+  - Missing env vars give the failure state with no crash
+  - .env.example lists all three variables
+  - '`npm test` and `npm run build` pass'
+  blocked_by:
+  - T1
+  - T2
+  description: 'Fix src/components/ContactForm.jsx. Make the state, inputs and EmailJS
+    template variables agree. Keep the variable names the inputs already send (`message`
+    and the sender fields); include `subject` only if an input already sends it. Validation:
+    required fields must be non-empty (whitespace-only counts as empty), the email
+    must have a valid format, errors appear inline next to the field (no alert()),
+    and a failed validation never calls send. Disable the submit button while sending.
+    On success, show a success state and reset the form. On failure, show a failure
+    state, keep the input and re-enable the button. Read the service ID, template
+    ID and public key from `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID` and
+    `VITE_EMAILJS_PUBLIC_KEY`. If any is missing, show the failure state without crashing
+    and without calling send. Add `.env.example` with those three names. Write Vitest
+    and RTL tests with emailjs mocked: empty fields, whitespace-only, invalid email,
+    valid submit (called once with the expected variables including `message`, success
+    state, form cleared), a pending send (button disabled), and a rejected send (failure
+    state, input kept, button re-enabled). Keep existing markup and styles. Labels
+    and a11y polish come in T9. Also add the `VITE_` env var names used.'
+  owned_paths:
+  - src/components/ContactForm.jsx
+  - .env.example
+  - src/__tests__/ContactForm.test.*
+- id: T4
+  kind: chore
+  title: Untrack .vite deps and ignore .vite/
+  priority: 5
+  acceptance:
+  - .gitignore contains `.vite/`
+  - No files under .vite/ are tracked
+  - '`npm run build` passes'
+  blocked_by:
+  - T1
+  description: Add `.vite/` to .gitignore and remove the tracked `.vite/deps` files
+    from git (git rm --cached, or delete them from the index). Do not touch anything
+    else.
+  owned_paths:
+  - .gitignore
+  - .vite/**
+- id: T5
+  kind: chore
+  title: Migrate icons to lucide-react in the components
+  priority: 6
+  acceptance:
+  - No react-icons, react-feather or @heroicons/react imports remain in these files
+  - Icons render equivalently, with closest-match substitutions listed in the PR description
+  - '`npm test` and `npm run build` pass'
+  blocked_by:
+  - T1
+  - T2
+  description: Replace react-icons, react-feather and @heroicons/react imports with
+    lucide-react in src/components/FeatureCards.jsx, HeroSection.jsx, Navbar.jsx,
+    Pricing.jsx and Workflow.jsx, and in src/pages/Models.jsx. Pick the closest lucide
+    icon where there is no exact equivalent, and record each substitution in the PR
+    description. If src/constants/index.jsx holds icon references, T6 covers it, so
+    do not touch it here. Do not remove packages here.
+  owned_paths:
+  - src/components/FeatureCards.jsx
+  - src/components/HeroSection.jsx
+  - src/components/Navbar.jsx
+  - src/components/Pricing.jsx
+  - src/components/Workflow.jsx
+  - src/pages/Models.jsx
+- id: T6
+  kind: chore
+  title: Migrate constants icons to lucide-react and remove unused packages
+  priority: 6
+  acceptance:
+  - No imports of react-icons, react-feather or @heroicons/react remain anywhere in
+    src
+  - react-icons, react-feather, @heroicons/react and express are removed from package.json
+    and the lockfile
+  - lucide-react is the only icon library
+  - '`npm test` and `npm run build` pass'
+  blocked_by:
+  - T5
+  - T2
+  description: Migrate any react-icons, react-feather or @heroicons/react imports
+    in src/constants/index.jsx to lucide-react. Once T5 and this task are in, grep
+    the whole repo to confirm none of them are imported. Then remove react-icons,
+    react-feather, @heroicons/react and express from package.json and the lockfile.
+    Confirm no server code references express. List the icon substitutions in the
+    PR description. Keep the edit in index.jsx separate from the route rename in T2,
+    which edits the navbar link in the same file, so T2 must merge first.
+  owned_paths:
+  - src/constants/index.jsx
+  - package.json
+  - package-lock.json
+- id: T7
+  kind: chore
+  title: Write the real README and list items for approval
+  priority: 4
+  acceptance:
+  - README covers setup, env vars, scripts, test instructions and the EmailJS assumption
+  - No content or assets are deleted
+  - The PR description lists the Pricing section, the .ai file and the duplicate PNG/SVG
+    pairs for approval
+  blocked_by:
+  - T1
+  description: 'Replace the Vite template README with: project overview, setup, the
+    env vars (VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, VITE_EMAILJS_PUBLIC_KEY,
+    copied from .env.example), scripts (dev, build, test), test instructions, and
+    the EmailJS assumption (the template variables `message` and the sender fields
+    are kept from the existing inputs and must be checked against the real EmailJS
+    template). Add a PR-description note listing items for developer approval: the
+    Pricing section, the `.ai` file in src/assets, and the duplicate PNG/SVG pairs
+    (bm, mail, strategy). Delete nothing.'
+  owned_paths:
+  - README.md
+- id: T8
+  kind: feature
+  title: 'Refresh: remove black card wrapper and make the layout responsive'
+  priority: 5
+  acceptance:
+  - The black card wrapper is gone from App.jsx
+  - No horizontal overflow at mobile (375px), tablet and desktop widths
+  - Text meets the contrast threshold (4.5:1) on the dark background
+  - The look is unchanged in palette and typography
+  - '`npm test` and `npm run build` pass'
+  blocked_by:
+  - T2
+  - T3
+  - T6
+  - T7
+  - T4
+  description: Change 2, which is delivered after Change 1. In src/App.jsx remove
+    the black card wrapper. Make the layout responsive across components and pages
+    (Tailwind breakpoints, no fixed widths that overflow on mobile). Fix spacing and
+    contrast, keeping the dark theme and the yellow and blue accents. Do not change
+    the palette, typography or copy.
+  owned_paths:
+  - src/App.jsx
+  - src/index.css
+  - src/pages/**
+  - src/components/HeroSection.jsx
+  - src/components/AboutUsSection.jsx
+  - src/components/FeatureCards.jsx
+  - src/components/WhyChooseUs.jsx
+  - src/components/Footer.jsx
+  - src/components/Workflow.jsx
+  - src/components/Card.jsx
+  - src/components/IndustryList.jsx
+  - src/components/Navbar.jsx
+  - src/components/Pricing.jsx
+  - src/components/ui/**
+- id: T9
+  kind: feature
+  title: 'Refresh: accessibility (labels, focus, alt text, reduced motion)'
+  priority: 4
+  acceptance:
+  - Every contact form field has an associated label
+  - Interactive elements show a visible focus ring on keyboard focus
+  - Content images have meaningful alt text, and decorative ones have empty alt
+  - With prefers-reduced-motion set, AOS and framer-motion animations are disabled
+    or reduced
+  - The existing tests pass, along with `npm run build`
+  blocked_by:
+  - T8
+  description: 'Add accessibility to the site. Add labels on the contact form fields
+    (associate them with htmlFor/id and keep the ContactForm tests passing). Add visible
+    focus states for interactive elements through Tailwind focus-visible styles. Write
+    meaningful `alt` text on images; use empty alt for decorative ones. Support `prefers-reduced-motion`:
+    disable or reduce AOS (skip init or set disable) in main.jsx or App, and reduce
+    or disable framer-motion animations (MotionConfig reducedMotion=''user'' and/or
+    useReducedMotion). Add a CSS reduced-motion media query. Do not change copy or
+    the palette.'
+  owned_paths:
+  - src/components/ContactForm.jsx
+  - src/components/**
+  - src/pages/**
+  - src/main.jsx
+  - src/index.css
+  - src/__tests__/a11y.test.*
