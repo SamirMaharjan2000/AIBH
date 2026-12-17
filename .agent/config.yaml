@@ -1,0 +1,9 @@
+# HITL agent config. Read from the default branch at the start of each run; the agent can't change it.
+stack: node
+
+# The node profile's default checks run unless you override them here.
+# Uncomment to set a command, or set one to "" to turn that step off:
+# commands:
+#   lint: npm run lint
+#   typecheck: npx tsc --noEmit
+#   test: npm test
